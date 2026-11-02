@@ -163,7 +163,7 @@ public class AppAlumnosHSQLDB {
 
         AlumnoDTO alumno = new AlumnoDTO(nombre, apellidos, LocalDate.parse(fechaNacimiento), email, notaMedia);
 
-        if (dao.insertar(alumno)) {
+        if (dao.insertar(alumno) > 0) {
             System.out.println("Alumno insertado correctamente");
         } else {
             System.out.println("Error al insertar el alumno: " + alumno);
