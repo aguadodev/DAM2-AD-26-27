@@ -1,0 +1,133 @@
+@startuml streaming
+title Modelo 11 - Plataforma de streaming\n(nivel avanzado: @MappedSuperclass, herencia y composición en cascada)
+
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor<<Entity>> #FBE9E7
+  BackgroundColor<<MappedSuperclass>> #ECEFF1
+  BorderColor #555555
+}
+hide empty methods
+hide circle
+
+abstract class EntidadAuditable <<MappedSuperclass>> {
+  fechaCreacion : LocalDateTime [NN]
+  fechaModificacion : LocalDateTime
+}
+
+abstract class Contenido <<Entity>> {
+  id : Long [PK]
+  titulo : String [NN]
+  sinopsis : String
+  anioEstreno : Integer [NN]
+  clasificacion : Clasificacion [NN]
+  idiomasAudio : Set<String>
+}
+
+class Pelicula <<Entity>> {
+  duracionMinutos : Integer [NN]
+  director : String
+}
+
+class Serie <<Entity>> {
+  finalizada : boolean [NN]
+}
+
+class TemporadaSerie <<Entity>> {
+  id : Long [PK]
+  numero : Integer [NN]
+  anio : Integer
+}
+
+class Episodio <<Entity>> {
+  id : Long [PK]
+  numero : Integer [NN]
+  titulo : String [NN]
+  duracionMinutos : Integer [NN]
+}
+
+class Genero <<Entity>> {
+  id : Long [PK]
+  nombre : String [UQ][NN]
+}
+
+class Cuenta <<Entity>> {
+  id : Long [PK]
+  email : String [UQ][NN]
+  passwordHash : String [NN]
+  plan : PlanSuscripcion [NN]
+  fechaRenovacion : LocalDate [NN]
+}
+
+class PerfilUsuario <<Entity>> {
+  id : Long [PK]
+  nombre : String [NN]
+  infantil : boolean [NN]
+  idiomaPreferido : String
+}
+
+class Visualizacion <<Entity>> {
+  id : Long [PK]
+  ultimaVez : LocalDateTime [NN]
+  segundoActual : Integer [NN]
+  completado : boolean [NN]
+}
+
+enum Clasificacion {
+  TODOS_PUBLICOS
+  MAYORES_7
+  MAYORES_12
+  MAYORES_16
+  MAYORES_18
+}
+
+enum PlanSuscripcion {
+  BASICO
+  ESTANDAR
+  PREMIUM
+}
+
+EntidadAuditable <|-- Contenido
+EntidadAuditable <|-- Cuenta
+Contenido <|-- Pelicula
+Contenido <|-- Serie
+
+Serie "1" *-- "1..*" TemporadaSerie : temporadas >
+TemporadaSerie "1" *-- "1..*" Episodio : episodios >
+Contenido "0..*" -- "1..*" Genero : clasificado en >
+
+Cuenta "1" *-- "1..5" PerfilUsuario : perfiles >
+PerfilUsuario "0..*" -- "0..*" Contenido : miLista >
+PerfilUsuario "1" -- "0..*" Visualizacion : ha visto >
+Visualizacion "0..*" -- "1" Contenido : de >
+Visualizacion "0..*" -- "0..1" Episodio : episodio >
+
+Contenido ..> Clasificacion
+Cuenta ..> PlanSuscripcion
+
+note top of EntidadAuditable
+  NO es una entidad ni tiene tabla:
+  sus campos se copian en la tabla
+  de cada entidad hija.
+  @PrePersist / @PreUpdate rellenan
+  las fechas automáticamente.
+end note
+
+note right of Contenido
+  @Inheritance(strategy = JOINED)
+  tablas: contenidos, peliculas, series
+  idiomasAudio: @ElementCollection
+end note
+
+note bottom of Visualizacion
+  Si el contenido es una Serie,
+  episodio indica cuál se está viendo.
+  Si es una Pelicula, episodio = null.
+end note
+
+legend right
+  [PK] clave primaria   [UQ] único   [NN] no nulo
+  <<MappedSuperclass>> superclase sin tabla propia
+endlegend
+
+@enduml

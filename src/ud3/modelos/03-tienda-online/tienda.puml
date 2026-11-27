@@ -1,0 +1,116 @@
+@startuml tienda
+title Modelo 03 - Tienda online\n(nivel intermedio)
+
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor<<Entity>> #E8F5E9
+  BackgroundColor<<Embeddable>> #FFF3E0
+  BorderColor #555555
+}
+hide empty methods
+hide circle
+
+class Cliente <<Entity>> {
+  id : Long [PK]
+  email : String [UQ][NN]
+  nombre : String [NN]
+  apellidos : String [NN]
+  telefono : String
+  fechaRegistro : LocalDateTime [NN]
+  direccionHabitual : Direccion
+}
+
+class Direccion <<Embeddable>> {
+  calle : String
+  numero : String
+  codigoPostal : String
+  ciudad : String
+  provincia : String
+}
+
+class Pedido <<Entity>> {
+  id : Long [PK]
+  numeroPedido : String [UQ][NN]
+  fecha : LocalDateTime [NN]
+  estado : EstadoPedido [NN]
+  direccionEntrega : Direccion [NN]
+  total : BigDecimal [NN]
+}
+
+class LineaPedido <<Entity>> {
+  id : Long [PK]
+  cantidad : Integer [NN]
+  precioUnitario : BigDecimal [NN]
+  descuento : BigDecimal
+}
+
+class Producto <<Entity>> {
+  id : Long [PK]
+  sku : String [UQ][NN]
+  nombre : String [NN]
+  descripcion : String
+  precio : BigDecimal [NN]
+  stock : Integer [NN]
+  activo : boolean [NN]
+}
+
+class Categoria <<Entity>> {
+  id : Long [PK]
+  nombre : String [UQ][NN]
+  descripcion : String
+}
+
+class Pago <<Entity>> {
+  id : Long [PK]
+  fechaPago : LocalDateTime [NN]
+  importe : BigDecimal [NN]
+  metodo : MetodoPago [NN]
+  referenciaExterna : String
+}
+
+enum EstadoPedido {
+  PENDIENTE
+  PAGADO
+  ENVIADO
+  ENTREGADO
+  CANCELADO
+}
+
+enum MetodoPago {
+  TARJETA
+  TRANSFERENCIA
+  PAYPAL
+  BIZUM
+}
+
+Cliente "1" -- "0..*" Pedido : realiza >
+Pedido "1" *-- "1..*" LineaPedido : contiene >
+LineaPedido "0..*" -- "1" Producto : se refiere a >
+Producto "0..*" -- "1..*" Categoria : clasificado en >
+Categoria "0..1" -- "0..*" Categoria : padre / subcategorías
+Pedido "1" -- "0..1" Pago : se abona con >
+
+Cliente ..> Direccion : <<embedded>>
+Pedido ..> Direccion : <<embedded>>
+Pedido ..> EstadoPedido
+Pago ..> MetodoPago
+
+note right of LineaPedido
+  Composición: una línea no tiene
+  sentido sin su pedido.
+  cascade = ALL, orphanRemoval = true
+end note
+
+note bottom of Direccion
+  No es una tabla: sus columnas se
+  copian en "clientes" y en "pedidos".
+  En Pedido hay que renombrarlas con
+  @AttributeOverrides (entrega_calle...)
+end note
+
+legend right
+  [PK] clave primaria   [UQ] único   [NN] no nulo
+  <<Embeddable>> objeto incrustado (sin tabla propia)
+endlegend
+
+@enduml

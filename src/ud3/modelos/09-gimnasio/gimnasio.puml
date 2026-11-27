@@ -1,0 +1,120 @@
+@startuml gimnasio
+title Modelo 09 - Gimnasio y clases dirigidas\n(nivel intermedio: @Version y @OrderBy)
+
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor<<Entity>> #E8EAF6
+  BorderColor #555555
+}
+hide empty methods
+hide circle
+
+class Socio <<Entity>> {
+  id : Long [PK]
+  dni : String [UQ][NN]
+  nombre : String [NN]
+  apellidos : String [NN]
+  email : String [UQ][NN]
+  fechaNacimiento : LocalDate [NN]
+  fechaAlta : LocalDate [NN]
+}
+
+class Plan <<Entity>> {
+  id : Long [PK]
+  nombre : String [UQ][NN]
+  cuotaMensual : BigDecimal [NN]
+  incluyeClases : boolean [NN]
+  maxReservasSemana : Integer
+}
+
+class Suscripcion <<Entity>> {
+  id : Long [PK]
+  fechaInicio : LocalDate [NN]
+  fechaFin : LocalDate
+  precioAplicado : BigDecimal [NN]
+}
+
+class Actividad <<Entity>> {
+  id : Long [PK]
+  nombre : String [UQ][NN]
+  descripcion : String
+  duracionMinutos : Integer [NN]
+  intensidad : Intensidad [NN]
+}
+
+class Monitor <<Entity>> {
+  id : Long [PK]
+  dni : String [UQ][NN]
+  nombre : String [NN]
+  apellidos : String [NN]
+}
+
+class Sala <<Entity>> {
+  id : Long [PK]
+  nombre : String [UQ][NN]
+  aforo : Integer [NN]
+}
+
+class Sesion <<Entity>> {
+  id : Long [PK]
+  fechaHora : LocalDateTime [NN]
+  plazasMaximas : Integer [NN]
+  plazasOcupadas : Integer [NN]
+  cancelada : boolean [NN]
+  version : Long [@Version]
+}
+
+class ReservaClase <<Entity>> {
+  id : Long [PK]
+  fechaReserva : LocalDateTime [NN]
+  asistio : Boolean
+}
+
+class Acceso <<Entity>> {
+  id : Long [PK]
+  entrada : LocalDateTime [NN]
+  salida : LocalDateTime
+}
+
+enum Intensidad {
+  BAJA
+  MEDIA
+  ALTA
+}
+
+Socio "1" -- "1..*" Suscripcion : historial >
+Plan "1" -- "0..*" Suscripcion : contratado en >
+Actividad "1" -- "0..*" Sesion : se imparte en >
+Sala "1" -- "0..*" Sesion : se celebra en <
+Monitor "1" -- "0..*" Sesion : dirige >
+Monitor "0..*" -- "1..*" Actividad : certificado para >
+Socio "1" -- "0..*" ReservaClase : reserva >
+Sesion "1" -- "0..*" ReservaClase : tiene >
+Acceso "0..*" --> "1" Socio : registra a >
+
+Actividad ..> Intensidad
+
+note right of Suscripcion
+  Suscripción vigente: fechaFin IS NULL.
+  En Socio: @OneToMany @OrderBy("fechaInicio DESC")
+end note
+
+note right of Sesion
+  @Version: bloqueo optimista.
+  Si dos socios reservan la última plaza
+  a la vez, una transacción falla con
+  OptimisticLockException.
+end note
+
+note bottom of Acceso
+  Relación UNIDIRECCIONAL (flecha):
+  un socio genera miles de accesos;
+  no se mapea la colección en Socio.
+end note
+
+legend right
+  [PK] clave primaria   [UQ] único   [NN] no nulo
+  [@Version] columna de control de versión
+endlegend
+
+@enduml

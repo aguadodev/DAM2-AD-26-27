@@ -1,0 +1,130 @@
+@startuml kanban
+title Modelo 12 - Gestor de tareas Kanban\n(nivel avanzado: @IdClass, @OrderColumn, colecciones de embebibles y Map)
+
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor<<Entity>> #F1F8E9
+  BackgroundColor<<Embeddable>> #FFF3E0
+  BackgroundColor<<IdClass>> #ECEFF1
+  BorderColor #555555
+}
+hide empty methods
+hide circle
+
+class Usuario <<Entity>> {
+  id : Long [PK]
+  username : String [UQ][NN]
+  email : String [UQ][NN]
+  nombreCompleto : String [NN]
+}
+
+class Tablero <<Entity>> {
+  id : Long [PK]
+  nombre : String [NN]
+  descripcion : String
+  fechaCreacion : LocalDateTime [NN]
+  archivado : boolean [NN]
+}
+
+class MiembroTablero <<Entity>> {
+  usuario : Usuario [PK][FK]
+  tablero : Tablero [PK][FK]
+  rol : RolTablero [NN]
+  fechaUnion : LocalDate [NN]
+}
+
+class MiembroTableroId <<IdClass>> {
+  usuario : Long
+  tablero : Long
+}
+
+class Columna <<Entity>> {
+  id : Long [PK]
+  nombre : String [NN]
+  limiteWip : Integer
+}
+
+class Tarjeta <<Entity>> {
+  id : Long [PK]
+  titulo : String [NN]
+  descripcion : String
+  prioridad : Prioridad [NN]
+  fechaCreacion : LocalDateTime [NN]
+  fechaVencimiento : LocalDate
+  checklist : List<ItemChecklist>
+  camposPersonalizados : Map<String, String>
+}
+
+class ItemChecklist <<Embeddable>> {
+  texto : String
+  completado : boolean
+}
+
+class Etiqueta <<Entity>> {
+  id : Long [PK]
+  nombre : String [NN]
+  colorHex : String [NN]
+}
+
+class Comentario <<Entity>> {
+  id : Long [PK]
+  texto : String [NN]
+  fecha : LocalDateTime [NN]
+}
+
+enum RolTablero {
+  PROPIETARIO
+  EDITOR
+  LECTOR
+}
+
+enum Prioridad {
+  BAJA
+  NORMAL
+  ALTA
+  URGENTE
+}
+
+Usuario "1" -- "0..*" MiembroTablero
+Tablero "1" -- "1..*" MiembroTablero
+MiembroTablero .. MiembroTableroId : @IdClass
+MiembroTablero ..> RolTablero
+
+Tablero "1" *-- "0..*" Columna : columnas {ordered} >
+Columna "1" *-- "0..*" Tarjeta : tarjetas {ordered} >
+Tablero "1" *-- "0..*" Etiqueta : define >
+Tarjeta "0..*" -- "0..*" Etiqueta : etiquetada con >
+Tarjeta "0..*" -- "1" Usuario : creador >
+Tarjeta "0..*" -- "0..*" Usuario : asignados >
+Tarjeta "1" *-- "0..*" Comentario : tiene >
+Comentario "0..*" -- "1" Usuario : autor >
+Tarjeta *-- ItemChecklist : @ElementCollection
+Tarjeta ..> Prioridad
+
+note right of Columna
+  List<Columna> con @OrderColumn(name="posicion"):
+  JPA guarda en la BD la posición de cada
+  elemento de la lista. Arrastrar una columna
+  = cambiar su índice en la List.
+end note
+
+note left of MiembroTablero
+  Clave compuesta con @IdClass:
+  dos atributos @Id que son a la vez
+  @ManyToOne (usuario y tablero).
+end note
+
+note bottom of Tarjeta
+  checklist: @ElementCollection + @OrderColumn
+    -> tabla tarjeta_checklist
+  camposPersonalizados: @ElementCollection
+    + @MapKeyColumn("clave") + @Column("valor")
+    -> tabla tarjeta_campos
+end note
+
+legend right
+  [PK] clave primaria   [UQ] único   [NN] no nulo   [FK] clave foránea
+  {ordered} colección con orden persistente
+endlegend
+
+@enduml

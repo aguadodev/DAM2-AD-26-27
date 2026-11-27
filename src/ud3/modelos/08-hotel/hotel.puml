@@ -1,0 +1,124 @@
+@startuml hotel
+title Modelo 08 - Cadena hotelera\n(nivel intermedio)
+
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor<<Entity>> #FFF8E1
+  BorderColor #555555
+}
+hide empty methods
+hide circle
+
+class Hotel <<Entity>> {
+  id : Long [PK]
+  nombre : String [UQ][NN]
+  ciudad : String [NN]
+  direccion : String [NN]
+  estrellas : Integer [NN]
+}
+
+class TipoHabitacion <<Entity>> {
+  id : Long [PK]
+  nombre : String [UQ][NN]
+  capacidadMaxima : Integer [NN]
+  precioNoche : BigDecimal [NN]
+}
+
+class Habitacion <<Entity>> {
+  id : Long [PK]
+  numero : String [NN]
+  planta : Integer [NN]
+  vistasMar : boolean [NN]
+  estado : EstadoHabitacion [NN]
+}
+
+class Huesped <<Entity>> {
+  id : Long [PK]
+  documento : String [UQ][NN]
+  nombre : String [NN]
+  apellidos : String [NN]
+  nacionalidad : String [NN]
+  fechaNacimiento : LocalDate
+  telefono : String
+  email : String
+}
+
+class Reserva <<Entity>> {
+  id : Long [PK]
+  localizador : String [UQ][NN]
+  fechaReserva : LocalDateTime [NN]
+  fechaEntrada : LocalDate [NN]
+  fechaSalida : LocalDate [NN]
+  numAdultos : Integer [NN]
+  numNinos : Integer [NN]
+  estado : EstadoReserva [NN]
+  precioTotal : BigDecimal [NN]
+}
+
+class ServicioExtra <<Entity>> {
+  id : Long [PK]
+  nombre : String [UQ][NN]
+  precio : BigDecimal [NN]
+}
+
+class ConsumoServicio <<Entity>> {
+  id : Long [PK]
+  fecha : LocalDate [NN]
+  cantidad : Integer [NN]
+  importe : BigDecimal [NN]
+}
+
+class Factura <<Entity>> {
+  id : Long [PK]
+  numero : String [UQ][NN]
+  fechaEmision : LocalDate [NN]
+  baseImponible : BigDecimal [NN]
+  porcentajeIva : BigDecimal [NN]
+  total : BigDecimal [NN]
+}
+
+enum EstadoHabitacion {
+  DISPONIBLE
+  OCUPADA
+  LIMPIEZA
+  MANTENIMIENTO
+}
+
+enum EstadoReserva {
+  CONFIRMADA
+  CHECK_IN
+  CHECK_OUT
+  CANCELADA
+}
+
+Hotel "1" *-- "1..*" Habitacion : dispone de >
+TipoHabitacion "1" -- "0..*" Habitacion : clasifica >
+Reserva "0..*" -- "1" Habitacion : ocupa >
+Reserva "0..*" -- "1" Huesped : titular >
+Reserva "0..*" -- "0..*" Huesped : acompañantes >
+Reserva "1" *-- "0..*" ConsumoServicio : genera >
+ConsumoServicio "0..*" -- "1" ServicioExtra : de >
+Reserva "1" -- "0..1" Factura : se factura en >
+
+Habitacion ..> EstadoHabitacion
+Reserva ..> EstadoReserva
+
+note right of Habitacion
+  UNIQUE(hotel_id, numero):
+  la habitación 101 puede existir
+  en varios hoteles, pero solo una
+  vez en cada uno.
+end note
+
+note bottom of Reserva
+  El mismo Huesped puede aparecer como
+  titular (@ManyToOne) y/o como
+  acompañante (@ManyToMany) en
+  reservas distintas.
+end note
+
+legend right
+  [PK] clave primaria   [UQ] único   [NN] no nulo
+endlegend
+
+@enduml

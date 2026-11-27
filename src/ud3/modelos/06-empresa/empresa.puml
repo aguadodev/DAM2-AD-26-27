@@ -1,0 +1,112 @@
+@startuml empresa
+title Modelo 06 - Empresa de desarrollo de software\n(nivel avanzado: herencia y clave compuesta)
+
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor<<Entity>> #FCE4EC
+  BackgroundColor<<Embeddable>> #FFF3E0
+  BorderColor #555555
+}
+hide empty methods
+hide circle
+
+class Departamento <<Entity>> {
+  id : Long [PK]
+  nombre : String [UQ][NN]
+  ubicacion : String
+  presupuesto : BigDecimal
+}
+
+abstract class Empleado <<Entity>> {
+  id : Long [PK]
+  dni : String [UQ][NN]
+  nombre : String [NN]
+  apellidos : String [NN]
+  email : String [UQ][NN]
+  fechaContratacion : LocalDate [NN]
+  telefonos : Set<String>
+}
+
+class EmpleadoFijo <<Entity>> {
+  salarioAnual : BigDecimal [NN]
+  numPagas : Integer [NN]
+}
+
+class EmpleadoTemporal <<Entity>> {
+  precioHora : BigDecimal [NN]
+  fechaFinContrato : LocalDate [NN]
+}
+
+class Becario <<Entity>> {
+  centroEstudios : String [NN]
+  tutorAcademico : String
+  horasPracticas : Integer [NN]
+}
+
+class Proyecto <<Entity>> {
+  id : Long [PK]
+  codigo : String [UQ][NN]
+  nombre : String [NN]
+  cliente : String
+  fechaInicio : LocalDate [NN]
+  fechaFin : LocalDate
+  presupuesto : BigDecimal
+}
+
+class Asignacion <<Entity>> {
+  id : AsignacionId [PK]
+  rol : RolProyecto [NN]
+  horasSemanales : Integer [NN]
+  fechaAsignacion : LocalDate [NN]
+}
+
+class AsignacionId <<Embeddable>> {
+  empleadoId : Long
+  proyectoId : Long
+}
+
+class VehiculoEmpresa <<Entity>> {
+  id : Long [PK]
+  matricula : String [UQ][NN]
+  marca : String [NN]
+  modelo : String [NN]
+}
+
+enum RolProyecto {
+  JEFE_PROYECTO
+  ANALISTA
+  DESARROLLADOR
+  TESTER
+  DISENADOR
+}
+
+Empleado <|-- EmpleadoFijo
+Empleado <|-- EmpleadoTemporal
+Empleado <|-- Becario
+
+Departamento "1" -- "0..*" Empleado : trabaja en <
+Empleado "0..1" -- "0..*" Empleado : jefe / subordinados
+Departamento "1" -- "0..*" Proyecto : gestiona >
+Empleado "1" -- "0..*" Asignacion
+Proyecto "1" -- "0..*" Asignacion
+Asignacion *-- AsignacionId : clave compuesta
+Asignacion ..> RolProyecto
+EmpleadoFijo "0..1" -- "0..1" VehiculoEmpresa : tiene asignado >
+
+note right of Empleado
+  telefonos es una colección de valores
+  simples: @ElementCollection
+  (tabla empleado_telefonos)
+end note
+
+note left of Empleado
+  Estrategia de herencia a elegir:
+  SINGLE_TABLE, JOINED o TABLE_PER_CLASS
+end note
+
+legend right
+  [PK] clave primaria   [UQ] único   [NN] no nulo
+  <<Embeddable>> objeto incrustado (sin tabla propia)
+endlegend
+
+@enduml

@@ -1,0 +1,87 @@
+@startuml instituto
+title Modelo 02 - Instituto de FP\n(nivel intermedio)
+
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor<<Entity>> #E3F2FD
+  BorderColor #555555
+}
+hide empty methods
+hide circle
+
+class Departamento <<Entity>> {
+  id : Long [PK]
+  codigo : String [UQ][NN]
+  nombre : String [NN]
+}
+
+class Profesor <<Entity>> {
+  id : Long [PK]
+  dni : String [UQ][NN]
+  nombre : String [NN]
+  apellidos : String [NN]
+  email : String [UQ][NN]
+  fechaIncorporacion : LocalDate
+}
+
+class CicloFormativo <<Entity>> {
+  id : Long [PK]
+  codigo : String [UQ][NN]
+  nombre : String [NN]
+  grado : GradoCiclo [NN]
+  horasTotales : Integer [NN]
+}
+
+class Modulo <<Entity>> {
+  id : Long [PK]
+  codigo : String [UQ][NN]
+  nombre : String [NN]
+  curso : Integer [NN]
+  horasSemanales : Integer [NN]
+}
+
+class Alumno <<Entity>> {
+  id : Long [PK]
+  nia : String [UQ][NN]
+  nombre : String [NN]
+  apellidos : String [NN]
+  fechaNacimiento : LocalDate [NN]
+  email : String [UQ]
+}
+
+class Matricula <<Entity>> {
+  id : Long [PK]
+  cursoAcademico : String [NN]
+  fechaMatricula : LocalDate [NN]
+  convocatoria : Integer [NN]
+  notaFinal : Double
+}
+
+enum GradoCiclo {
+  BASICO
+  MEDIO
+  SUPERIOR
+}
+
+Departamento "1" -- "0..*" Profesor : pertenece <
+Departamento "0..1" -- "0..1" Profesor : jefe de departamento >
+CicloFormativo "1" -- "1..*" Modulo : se compone de >
+Profesor "0..1" -- "0..*" Modulo : imparte >
+Alumno "1" -- "0..*" Matricula : se matricula >
+Modulo "1" -- "0..*" Matricula : recibe >
+CicloFormativo ..> GradoCiclo
+
+note bottom of Matricula
+  Restricción: un alumno no puede tener
+  dos matrículas del mismo módulo en el
+  mismo curso académico y convocatoria.
+  UNIQUE(alumno_id, modulo_id, cursoAcademico, convocatoria)
+end note
+
+legend right
+  [PK] clave primaria (autogenerada)
+  [UQ] valor único
+  [NN] no nulo (obligatorio)
+endlegend
+
+@enduml

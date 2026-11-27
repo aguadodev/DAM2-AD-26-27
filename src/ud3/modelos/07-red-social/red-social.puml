@@ -1,0 +1,89 @@
+@startuml red-social
+title Modelo 07 - Red social\n(nivel avanzado: N:M reflexiva)
+
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor<<Entity>> #EDE7F6
+  BorderColor #555555
+}
+hide empty methods
+hide circle
+
+class Usuario <<Entity>> {
+  id : Long [PK]
+  username : String [UQ][NN]
+  email : String [UQ][NN]
+  passwordHash : String [NN]
+  fechaRegistro : LocalDateTime [NN]
+  activo : boolean [NN]
+}
+
+class Perfil <<Entity>> {
+  id : Long [PK]
+  nombreMostrado : String [NN]
+  biografia : String
+  avatarUrl : String
+  fechaNacimiento : LocalDate
+  privado : boolean [NN]
+}
+
+class Publicacion <<Entity>> {
+  id : Long [PK]
+  texto : String [NN]
+  imagenUrl : String
+  fechaPublicacion : LocalDateTime [NN]
+  visibilidad : Visibilidad [NN]
+}
+
+class Comentario <<Entity>> {
+  id : Long [PK]
+  texto : String [NN]
+  fecha : LocalDateTime [NN]
+}
+
+class MeGusta <<Entity>> {
+  id : Long [PK]
+  fecha : LocalDateTime [NN]
+}
+
+class Hashtag <<Entity>> {
+  id : Long [PK]
+  nombre : String [UQ][NN]
+}
+
+enum Visibilidad {
+  PUBLICA
+  SOLO_SEGUIDORES
+  PRIVADA
+}
+
+Usuario "1" -- "1" Perfil : tiene >
+Usuario "0..*" -- "0..*" Usuario : sigue a / seguidores
+Usuario "1" -- "0..*" Publicacion : autor de >
+Publicacion "1" *-- "0..*" Comentario : recibe >
+Usuario "1" -- "0..*" Comentario : escribe >
+Comentario "0..1" -- "0..*" Comentario : responde a / respuestas
+Usuario "1" -- "0..*" MeGusta : da >
+Publicacion "1" -- "0..*" MeGusta : recibe >
+Publicacion "0..*" -- "0..*" Hashtag : etiquetada con >
+Publicacion ..> Visibilidad
+
+note right of Usuario
+  N:M reflexiva:
+  tabla "seguimientos"
+  (seguidor_id, seguido_id)
+  Un lado: siguiendo (propietario)
+  Otro lado: seguidores (mappedBy)
+end note
+
+note bottom of MeGusta
+  UNIQUE(usuario_id, publicacion_id):
+  un usuario solo puede dar
+  "me gusta" una vez a cada publicación.
+end note
+
+legend right
+  [PK] clave primaria   [UQ] único   [NN] no nulo
+endlegend
+
+@enduml
